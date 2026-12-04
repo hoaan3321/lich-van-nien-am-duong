@@ -312,6 +312,14 @@
         </section>
 
         <section class="card" id="detailCard" style="margin-top:20px" aria-label="Chi tiết ngày"></section>
+        <section class="card" style="margin-top:20px" aria-label="Phân tích nên làm không nên làm">
+          <h3>🧭 Phân tích ngày: nên làm, không nên làm</h3>
+          <form class="birth-form" id="analyzeForm">
+            <label>Ngày cần xem<input type="date" id="analyzeDate" required></label>
+            <button type="submit">Phân tích</button>
+          </form>
+          <div id="analyzeResult"></div>
+        </section>
       </section>
 
       <!-- ===== TAB: Ngày tốt ===== -->
@@ -1474,6 +1482,57 @@
             +row('Thái tuế',thaiTue!=='Không phạm thái tuế',thaiTue+'.')
             +'<p style="color:var(--muted);font-size:.85rem">Kết quả theo lịch dân gian để tham khảo.</p>';
         });
+        // Phân tích ngày: nên làm / không nên làm kèm lý do
+        var TRUC_GUIDE={
+          'Kiến':{nen:['khởi sự việc mới','cưới hỏi','khai trương','xuất hành'],khong:['động thổ','an táng']},
+          'Trừ':{nen:['chữa bệnh','dọn dẹp, tháo dỡ','giải quyết việc tồn đọng'],khong:['cưới hỏi','khai trương','ký kết việc lớn']},
+          'Mãn':{nen:['cưới hỏi','khai trương','nhập trạch','cầu tài, buôn bán'],khong:['kiện tụng','an táng']},
+          'Bình':{nen:['việc thường ngày','sửa chữa nhà cửa','trồng trọt'],khong:['khởi sự việc lớn, mạo hiểm']},
+          'Định':{nen:['ký kết hợp đồng','cưới hỏi','nhập trạch','khai trương'],khong:['kiện tụng','xuất hành xa']},
+          'Chấp':{nen:['xây dựng','trồng trọt','giữ gìn của cải'],khong:['xuất hành','cưới hỏi','khai trương']},
+          'Phá':{nen:['tháo dỡ','chữa bệnh'],khong:['cưới hỏi','khai trương','động thổ','ký kết']},
+          'Nguy':{nen:['cúng lễ','cầu an'],khong:['xuất hành','cưới hỏi','việc lớn']},
+          'Thành':{nen:['cưới hỏi','khai trương','ký kết','nhập trạch'],khong:['kiện tụng']},
+          'Thu':{nen:['thu hoạch','thu nợ','nhập kho, cất giữ'],khong:['cưới hỏi','khai trương','xuất hành']},
+          'Khai':{nen:['khai trương','cưới hỏi','xuất hành','động thổ'],khong:['an táng']},
+          'Bế':{nen:['an táng','tĩnh dưỡng','đóng cửa, nghỉ ngơi'],khong:['khai trương','cưới hỏi','xuất hành']}
+        };
+        function analyzeDay(d,m,y){
+          var info=dayInfo(d,m,y);
+          var guide=TRUC_GUIDE[info.truc]||{nen:[],khong:[]};
+          var nen=guide.nen.slice(), khong=guide.khong.slice(), reasons=[];
+          reasons.push(info.god.hoang?'Ngày hoàng đạo (thần '+info.god.name+') — thuận cho việc lớn':'Ngày hắc đạo (thần '+info.god.name+') — việc lớn nên cân nhắc, ưu tiên việc thường ngày');
+          reasons.push('Trực '+info.truc+' — '+(info.god.hoang?'kết hợp hoàng đạo càng thuận':'nên theo gợi ý của trực'));
+          if([3,7,13,18,22,27].indexOf(info.lunar.d)>=0){khong.push('khởi sự việc lớn (phạm tam nương)');reasons.push('Phạm tam nương (âm lịch ngày '+info.lunar.d+')');}
+          if([5,14,23].indexOf(info.lunar.d)>=0){khong.push('xuất hành, khởi sự (phạm nguyệt kỵ)');reasons.push('Phạm nguyệt kỵ (âm lịch ngày '+info.lunar.d+')');}
+          if(!info.god.hoang)khong.push('khai trương, động thổ, cưới hỏi việc lớn (ngày hắc đạo)');
+          var hoangChi=info.hours.map(function(h){return h.chi;});
+          var hacHours=[];
+          for(var c=0;c<12;c++){if(hoangChi.indexOf(c)<0){var h1=(c*2+23)%24;hacHours.push(CHI[c]+' '+h1+'h–'+((h1+2)%24)+'h');}}
+          var dt=new Date(y,m-1,d);
+          var html='<p style="margin:12px 0 0"><b>'+dt.toLocaleDateString('vi-VN',{weekday:'long'})+' '+d+'/'+m+'/'+y+'</b> (âm lịch '+info.lunar.d+'/'+info.lunar.m+', ngày '+ccStr(info.dayCanChi)+', sao '+info.tu+')</p>';
+          html+='<p style="margin:6px 0 0">'+reasons.join('. ')+'.</p>';
+          html+='<div class="good-day"><b>✅ Nên làm</b><br>'+(nen.length?nen.join(', '):'Việc thường ngày')+'</div>';
+          html+='<div class="good-day"><b>⛔ Không nên làm</b><br>'+(khong.length?khong.join(', '):'Không có kiêng kỵ rõ rệt')+'</div>';
+          html+='<p style="margin:8px 0 0">Tuổi xung ngày: <b>'+info.xung.join(', ')+'</b> — người tuổi này nên tránh khởi sự việc lớn trong ngày.</p>';
+          html+='<p style="margin:6px 0 0">Giờ hoàng đạo: '+info.hours.map(function(h){return h.label+' '+h.hours;}).join('; ')+'</p>';
+          html+='<p style="margin:6px 0 0">Giờ hắc đạo: '+hacHours.join('; ')+'</p>';
+          html+='<p style="margin:6px 0 0">Hướng xuất hành: Hỷ thần hướng '+info.hyThan+', Tài thần hướng '+info.taiThan+'.</p>';
+          html+='<p style="color:var(--muted);font-size:.85rem">Phân tích theo lịch dân gian (hoàng đạo, trực, tam nương, nguyệt kỵ) để tham khảo.</p>';
+          return html;
+        }
+        var aForm=document.getElementById('analyzeForm');
+        document.getElementById('analyzeDate').value=todayKey(new Date());
+        function runAnalyze(){var p=document.getElementById('analyzeDate').value.split('-');document.getElementById('analyzeResult').innerHTML=analyzeDay(parseInt(p[2],10),parseInt(p[1],10),parseInt(p[0],10));}
+        aForm.addEventListener('submit',function(e){e.preventDefault();runAnalyze();});
+        runAnalyze();
+        // Tóm tắt nên/không nên hôm nay trong thẻ ngày kỵ
+        (function(){
+          var el=document.getElementById('kyToday'); if(!el)return;
+          var now=new Date(); var info=dayInfo(now.getDate(),now.getMonth()+1,now.getFullYear());
+          var guide=TRUC_GUIDE[info.truc]||{nen:[],khong:[]};
+          el.innerHTML+='<p style="margin:8px 0 0">✅ Nên: '+(guide.nen.join(', ')||'việc thường ngày')+'</p><p style="margin:4px 0 0">⛔ Tránh: '+(guide.khong.join(', ')||'không có kiêng kỵ rõ rệt')+'</p><p style="margin:4px 0 0;color:var(--muted)">Lý do: '+(info.god.hoang?'ngày hoàng đạo':'ngày hắc đạo')+' (thần '+info.god.name+'), trực '+info.truc+'. Thầy xem chi tiết ở tab Lịch tháng, mục Phân tích ngày.</p>';
+        })();
       })();
     </script>
     <div aria-hidden="true" style="height:96px"></div>
