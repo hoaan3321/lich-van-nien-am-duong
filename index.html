@@ -216,8 +216,12 @@
       .note-item .when{color:var(--muted);font-size:.85rem;font-weight:700}
       .note-del{border:0;background:none;color:var(--red);font:inherit;font-weight:800;cursor:pointer;padding:4px 6px}
       .note-empty{color:var(--muted);margin-top:8px}
-      .clockbar{position:sticky;top:0;z-index:55;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 4px 16px rgba(90,60,20,.08);padding:8px 16px calc(8px + env(safe-area-inset-top,0px));display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+      .clockbar{position:sticky;top:0;z-index:55;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 4px 16px rgba(90,60,20,.08);padding:8px 16px calc(8px + env(safe-area-inset-top,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
+      .clock-main{display:flex;flex-direction:column;gap:2px;min-width:0}
       .clockbar .clock{font-size:1.5rem}
+      .note-corner{margin-left:auto;flex:0 0 auto;font:inherit;font-weight:800;border:0;border-radius:999px;background:var(--red);color:#fff;padding:9px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(185,28,28,.22)}
+      .note-count{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:var(--red);margin-left:6px;padding:0 6px;font-size:.85rem}
+      .note-count[hidden]{display:none}
       .wx-hours{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
       @media (max-width:560px){.wx-hours{grid-template-columns:repeat(3,1fr)}}
       .wx-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
@@ -237,8 +241,11 @@
   </head>
   <body>
     <div class="clockbar" aria-label="Giờ hiện tại">
-      <span class="clock" id="liveClock">--:--:--</span>
-      <span class="clock-date" id="liveClockDate"></span>
+      <div class="clock-main">
+        <span class="clock" id="liveClock">--:--:--</span>
+        <span class="clock-date" id="liveClockDate"></span>
+      </div>
+      <button type="button" class="note-corner" id="noteCorner" aria-label="Mở ghi chú và lịch hẹn">📌 Ghi chú<span class="note-count" id="noteCount" hidden>0</span></button>
     </div>
     <main class="wrap">
 
@@ -249,7 +256,7 @@
           <h3>⚠️ Ngày kỵ hôm nay</h3>
           <div id="kyToday">Đang kiểm tra…</div>
         </section>
-        <section class="card" style="margin-top:16px" aria-label="Ghi chú và lịch hẹn">
+        <section class="card" id="notesCard" style="margin-top:16px" aria-label="Ghi chú và lịch hẹn">
           <h3>📌 Ghi chú &amp; lịch hẹn</h3>
           <div class="wx-actions">
             <select id="noteFilter" aria-label="Lọc ghi chú">
@@ -1439,10 +1446,17 @@
         }
         var NOTE_TYPES={work:'💼 Công việc',meeting:'🤝 Cuộc họp',gio:'🕯️ Giỗ',birthday:'🎂 Sinh nhật',home:'🏠 Việc nhà',other:'📌 Khác'};
         var editingId=null;
+        function updateNoteCorner(all,tk){
+          var badge=document.getElementById('noteCount'); if(!badge)return;
+          var count=all.filter(function(n){return !n.done&&n._next>=tk;}).length;
+          badge.textContent=count;
+          badge.hidden=count===0;
+        }
         function renderNotes(){
           var tk=todayKey(new Date());
           var filter=document.getElementById('noteFilter').value;
           var all=loadNotes().map(function(n){n._next=noteNextDate(n);return n;}).sort(function(a,b){return (a._next+(a.time||'')).localeCompare(b._next+(b.time||''));});
+          updateNoteCorner(all,tk);
           var notes=all.filter(function(n){
             if(filter==='upcoming')return !n.done&&n._next>=tk;
             if(filter==='today')return n._next===tk;
@@ -1478,6 +1492,12 @@
           });});
         }
         document.getElementById('noteFilter').addEventListener('change',renderNotes);
+        document.getElementById('noteCorner').addEventListener('click',function(){
+          document.getElementById('noteFilter').value='upcoming';
+          renderNotes();
+          switchTab('today');
+          setTimeout(function(){document.getElementById('notesCard').scrollIntoView({behavior:'smooth',block:'start'});},80);
+        });
         var form=document.getElementById('noteForm');
         document.getElementById('noteDate').value=todayKey(new Date());
         form.addEventListener('submit',function(e){
