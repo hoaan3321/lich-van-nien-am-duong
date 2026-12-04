@@ -19,7 +19,7 @@ const HTML = `<!DOCTYPE html>
 
   <h2>Thu thập dữ liệu</h2>
   <p>Ứng dụng không yêu cầu đăng ký tài khoản và không thu thập dữ liệu cá nhân cho nhà phát triển. Ghi chú và lịch hẹn do người dùng tạo chỉ lưu trên chính thiết bị của người dùng, không gửi lên máy chủ.</p>
-  <p>Tính năng thời tiết: khi người dùng bấm nút vị trí, tọa độ hiện tại của thiết bị được gửi tới dịch vụ thời tiết Open-Meteo để lấy dự báo tại nơi đó; nhà phát triển không lưu trữ tọa độ này. Người dùng cũng có thể chọn thành phố có sẵn thay cho vị trí thật.</p>
+  <p>Tính năng thời tiết: khi người dùng bấm nút vị trí, tọa độ hiện tại của thiết bị được gửi tới dịch vụ thời tiết Open-Meteo để lấy dự báo tại nơi đó; nhà phát triển không lưu trữ tọa độ này.</p>
 
   <h2>Cách ứng dụng hoạt động</h2>
   <p>Mọi tính toán lịch (lịch âm dương, can chi, giờ hoàng đạo, ngày lễ, 24 tiết khí và đổi ngày âm dương) đều thực hiện ngay trên thiết bị của người dùng. Ứng dụng không sử dụng cookie theo dõi hay công cụ phân tích hành vi người dùng.</p>
