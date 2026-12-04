@@ -207,7 +207,7 @@
       .wx-actions button,.wx-actions select{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
       .note-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
       .note-form .full{grid-column:1/-1}
-      .note-form input,.note-form textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 11px}
+      .note-form input,.note-form textarea,.note-form select{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 11px}
       .note-form button{font:inherit;font-weight:800;border:0;border-radius:10px;background:var(--red);color:#fff;padding:10px 14px;cursor:pointer}
       .note-item{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--surface)}
       .note-item.important{border-color:var(--red);background:var(--red-soft)}
@@ -251,10 +251,27 @@
         </section>
         <section class="card" style="margin-top:16px" aria-label="Ghi chú và lịch hẹn">
           <h3>📌 Ghi chú &amp; lịch hẹn</h3>
+          <div class="wx-actions">
+            <select id="noteFilter" aria-label="Lọc ghi chú">
+              <option value="upcoming">Sắp tới</option>
+              <option value="all">Tất cả</option>
+              <option value="today">Hôm nay</option>
+              <option value="important">⭐ Quan trọng</option>
+              <option value="done">Đã hoàn thành</option>
+            </select>
+          </div>
           <div id="noteList"></div>
           <form class="note-form" id="noteForm">
             <input type="date" id="noteDate" required aria-label="Ngày hẹn">
             <input type="time" id="noteTime" aria-label="Giờ hẹn">
+            <select id="noteType" class="full" aria-label="Loại ghi chú">
+              <option value="work">💼 Công việc</option>
+              <option value="meeting">🤝 Cuộc họp</option>
+              <option value="gio">🕯️ Giỗ</option>
+              <option value="birthday">🎂 Sinh nhật</option>
+              <option value="home">🏠 Việc nhà</option>
+              <option value="other">📌 Khác</option>
+            </select>
             <input type="text" id="noteTitle" class="full" required maxlength="120" placeholder="Nội dung ghi chú / lịch hẹn…" aria-label="Nội dung ghi chú">
             <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteImportant" style="width:auto"> ⭐ Quan trọng</label>
             <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteLunarRepeat" style="width:auto"> 🔁 Lặp hằng năm theo âm lịch (giỗ, sinh nhật âm)</label>
@@ -1420,29 +1437,60 @@
           for(var y=lunNow.y;y<=lunNow.y+1;y++){var s=lunar2solar(n.lunarD,n.lunarM,y,0);if(s){var key=s.y+'-'+pad(s.m)+'-'+pad(s.d);if(key>=todayKey(now))return key;}}
           return n.date;
         }
+        var NOTE_TYPES={work:'💼 Công việc',meeting:'🤝 Cuộc họp',gio:'🕯️ Giỗ',birthday:'🎂 Sinh nhật',home:'🏠 Việc nhà',other:'📌 Khác'};
+        var editingId=null;
         function renderNotes(){
           var tk=todayKey(new Date());
-          var notes=loadNotes().map(function(n){n._next=noteNextDate(n);return n;}).sort(function(a,b){return (a._next+(a.time||'')).localeCompare(b._next+(b.time||''));});
-          if(!notes.length){listEl.innerHTML='<div class="note-empty">Chưa có ghi chú nào. Thầy thêm lịch hẹn ở dưới nhé.</div>';return;}
+          var filter=document.getElementById('noteFilter').value;
+          var all=loadNotes().map(function(n){n._next=noteNextDate(n);return n;}).sort(function(a,b){return (a._next+(a.time||'')).localeCompare(b._next+(b.time||''));});
+          var notes=all.filter(function(n){
+            if(filter==='upcoming')return !n.done&&n._next>=tk;
+            if(filter==='today')return n._next===tk;
+            if(filter==='important')return n.important&&!n.done;
+            if(filter==='done')return n.done;
+            return true;
+          });
+          if(!all.length){listEl.innerHTML='<div class="note-empty">Chưa có ghi chú nào. Thầy thêm lịch hẹn ở dưới nhé.</div>';return;}
           var html='';
-          var upcoming=notes.filter(function(n){return n._next>=tk;})[0];
+          var upcoming=all.filter(function(n){return !n.done&&n._next>=tk;})[0];
           if(upcoming){var diff=Math.round((new Date(upcoming._next+'T00:00:00')-new Date(tk+'T00:00:00'))/86400000);html+='<p style="margin:8px 0 0;font-weight:700">⏳ Sắp tới: '+esc(upcoming.title)+' — '+(diff===0?'hôm nay':'còn '+diff+' ngày')+'</p>';}
+          if(!notes.length){html+='<div class="note-empty">Không có ghi chú nào trong mục này.</div>';}
           html+=notes.map(function(n){
             var d=new Date(n._next+'T00:00:00');
             var when=d.toLocaleDateString('vi-VN',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+(n.time?' · '+n.time:'')+(n._next===tk?' · Hôm nay':'')+(n.lunarRepeat?' · 🔁 âm '+n.lunarD+'/'+n.lunarM+' hằng năm':'');
-            return '<div class="note-item'+(n.important?' important':'')+(n._next===tk?' today':'')+'"><div class="grow"><div>'+(n.important?'⭐ ':'')+esc(n.title)+'</div><div class="when">'+when+'</div></div><button type="button" class="note-del" data-del="'+n.id+'" aria-label="Xóa ghi chú">✕</button></div>';
+            var titleStyle=n.done?' style="text-decoration:line-through;color:var(--muted)"':'';
+            return '<div class="note-item'+(n.important?' important':'')+(n._next===tk?' today':'')+'"><input type="checkbox" data-done="'+n.id+'" '+(n.done?'checked':'')+' aria-label="Đánh dấu hoàn thành" style="width:auto;margin-top:4px"><div class="grow"><div'+titleStyle+'>'+(n.important?'⭐ ':'')+esc(n.title)+'</div><div class="when">'+(NOTE_TYPES[n.type]||NOTE_TYPES.other)+' · '+when+'</div></div><button type="button" class="note-del" data-edit="'+n.id+'" aria-label="Sửa ghi chú">✏️</button><button type="button" class="note-del" data-del="'+n.id+'" aria-label="Xóa ghi chú">✕</button></div>';
           }).join('');
           listEl.innerHTML=html;
           listEl.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){saveNotes(loadNotes().filter(function(n){return String(n.id)!==b.getAttribute('data-del');}));renderNotes();});});
+          listEl.querySelectorAll('[data-done]').forEach(function(b){b.addEventListener('change',function(){var ns=loadNotes();ns.forEach(function(n){if(String(n.id)===b.getAttribute('data-done'))n.done=b.checked;});saveNotes(ns);renderNotes();});});
+          listEl.querySelectorAll('[data-edit]').forEach(function(b){b.addEventListener('click',function(){
+            var n=loadNotes().filter(function(x){return String(x.id)===b.getAttribute('data-edit');})[0]; if(!n)return;
+            editingId=n.id;
+            document.getElementById('noteDate').value=n.date;
+            document.getElementById('noteTime').value=n.time||'';
+            document.getElementById('noteType').value=n.type||'other';
+            document.getElementById('noteTitle').value=n.title;
+            document.getElementById('noteImportant').checked=!!n.important;
+            document.getElementById('noteLunarRepeat').checked=!!n.lunarRepeat;
+            document.querySelector('#noteForm button[type="submit"]').textContent='💾 Lưu thay đổi';
+            document.getElementById('noteTitle').focus();
+          });});
         }
+        document.getElementById('noteFilter').addEventListener('change',renderNotes);
         var form=document.getElementById('noteForm');
         document.getElementById('noteDate').value=todayKey(new Date());
         form.addEventListener('submit',function(e){
           e.preventDefault();
           var dateVal=document.getElementById('noteDate').value;
-          var note={id:Date.now(),date:dateVal,time:document.getElementById('noteTime').value,title:document.getElementById('noteTitle').value.trim(),important:document.getElementById('noteImportant').checked};
+          var note={id:editingId||Date.now(),date:dateVal,time:document.getElementById('noteTime').value,type:document.getElementById('noteType').value,title:document.getElementById('noteTitle').value.trim(),important:document.getElementById('noteImportant').checked};
           if(document.getElementById('noteLunarRepeat').checked){var p=dateVal.split('-');var lun=solar2lunar(parseInt(p[2],10),parseInt(p[1],10),parseInt(p[0],10));note.lunarRepeat=true;note.lunarD=lun.d;note.lunarM=lun.m;}
-          var notes=loadNotes(); notes.push(note); saveNotes(notes);
+          var notes=loadNotes();
+          if(editingId){notes=notes.map(function(n){return n.id===editingId?Object.assign({},n,note):n;});}
+          else{notes.push(note);}
+          saveNotes(notes);
+          editingId=null;
+          document.querySelector('#noteForm button[type="submit"]').textContent='＋ Thêm ghi chú';
           document.getElementById('noteTitle').value='';document.getElementById('noteImportant').checked=false;document.getElementById('noteLunarRepeat').checked=false;
           renderNotes();
         });
