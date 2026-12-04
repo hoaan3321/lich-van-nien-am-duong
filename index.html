@@ -245,6 +245,10 @@
       <!-- ===== TAB: Hôm nay ===== -->
       <section class="panel" id="panel-today" role="tabpanel" aria-label="Hôm nay">
         <section class="hero" id="hero" aria-label="Hôm nay"></section>
+        <section class="card" style="margin-top:16px" aria-label="Ngày kỵ hôm nay">
+          <h3>⚠️ Ngày kỵ hôm nay</h3>
+          <div id="kyToday">Đang kiểm tra…</div>
+        </section>
         <section class="card" style="margin-top:16px" aria-label="Ghi chú và lịch hẹn">
           <h3>📌 Ghi chú &amp; lịch hẹn</h3>
           <div id="noteList"></div>
@@ -253,6 +257,7 @@
             <input type="time" id="noteTime" aria-label="Giờ hẹn">
             <input type="text" id="noteTitle" class="full" required maxlength="120" placeholder="Nội dung ghi chú / lịch hẹn…" aria-label="Nội dung ghi chú">
             <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteImportant" style="width:auto"> ⭐ Quan trọng</label>
+            <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteLunarRepeat" style="width:auto"> 🔁 Lặp hằng năm theo âm lịch (giỗ, sinh nhật âm)</label>
             <button type="submit" class="full">＋ Thêm ghi chú</button>
           </form>
         </section>
@@ -320,6 +325,15 @@
             <button type="submit">Tìm ngày lành</button>
           </form>
           <div id="birthResult"></div>
+        </section>
+        <section class="card" style="margin-bottom:20px" aria-label="Xem hạn năm nay">
+          <h3>🔮 Xem hạn năm nay (tam tai, kim lâu, hoang ốc)</h3>
+          <form class="birth-form" id="hanForm">
+            <label>Ngày sinh<input type="date" id="hanBirth" required></label>
+            <label>Năm cần xem<input type="number" id="hanYear" min="1900" max="2100" required></label>
+            <button type="submit">Xem hạn</button>
+          </form>
+          <div id="hanResult"></div>
         </section>
         <section class="card" aria-label="Tìm ngày tốt">
           <h2>Xem ngày tốt</h2>
@@ -1392,28 +1406,74 @@
         function saveNotes(n){try{localStorage.setItem(KEY,JSON.stringify(n));}catch(e){}}
         function esc(s){return String(s).replace(/[&<>"']/g,function(ch){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
         var listEl=document.getElementById('noteList');
+        function noteNextDate(n){
+          if(!n.lunarRepeat)return n.date;
+          var now=new Date(); var lunNow=solar2lunar(now.getDate(),now.getMonth()+1,now.getFullYear());
+          for(var y=lunNow.y;y<=lunNow.y+1;y++){var s=lunar2solar(n.lunarD,n.lunarM,y,0);if(s){var key=s.y+'-'+pad(s.m)+'-'+pad(s.d);if(key>=todayKey(now))return key;}}
+          return n.date;
+        }
         function renderNotes(){
-          var notes=loadNotes().sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''));});
           var tk=todayKey(new Date());
+          var notes=loadNotes().map(function(n){n._next=noteNextDate(n);return n;}).sort(function(a,b){return (a._next+(a.time||'')).localeCompare(b._next+(b.time||''));});
           if(!notes.length){listEl.innerHTML='<div class="note-empty">Chưa có ghi chú nào. Thầy thêm lịch hẹn ở dưới nhé.</div>';return;}
-          listEl.innerHTML=notes.map(function(n){
-            var d=new Date(n.date+'T00:00:00');
-            var when=d.toLocaleDateString('vi-VN',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+(n.time?' · '+n.time:'')+(n.date===tk?' · Hôm nay':'');
-            return '<div class="note-item'+(n.important?' important':'')+(n.date===tk?' today':'')+'"><div class="grow"><div>'+(n.important?'⭐ ':'')+esc(n.title)+'</div><div class="when">'+when+'</div></div><button type="button" class="note-del" data-del="'+n.id+'" aria-label="Xóa ghi chú">✕</button></div>';
+          var html='';
+          var upcoming=notes.filter(function(n){return n._next>=tk;})[0];
+          if(upcoming){var diff=Math.round((new Date(upcoming._next+'T00:00:00')-new Date(tk+'T00:00:00'))/86400000);html+='<p style="margin:8px 0 0;font-weight:700">⏳ Sắp tới: '+esc(upcoming.title)+' — '+(diff===0?'hôm nay':'còn '+diff+' ngày')+'</p>';}
+          html+=notes.map(function(n){
+            var d=new Date(n._next+'T00:00:00');
+            var when=d.toLocaleDateString('vi-VN',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+(n.time?' · '+n.time:'')+(n._next===tk?' · Hôm nay':'')+(n.lunarRepeat?' · 🔁 âm '+n.lunarD+'/'+n.lunarM+' hằng năm':'');
+            return '<div class="note-item'+(n.important?' important':'')+(n._next===tk?' today':'')+'"><div class="grow"><div>'+(n.important?'⭐ ':'')+esc(n.title)+'</div><div class="when">'+when+'</div></div><button type="button" class="note-del" data-del="'+n.id+'" aria-label="Xóa ghi chú">✕</button></div>';
           }).join('');
+          listEl.innerHTML=html;
           listEl.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){saveNotes(loadNotes().filter(function(n){return String(n.id)!==b.getAttribute('data-del');}));renderNotes();});});
         }
         var form=document.getElementById('noteForm');
         document.getElementById('noteDate').value=todayKey(new Date());
         form.addEventListener('submit',function(e){
           e.preventDefault();
-          var notes=loadNotes();
-          notes.push({id:Date.now(),date:document.getElementById('noteDate').value,time:document.getElementById('noteTime').value,title:document.getElementById('noteTitle').value.trim(),important:document.getElementById('noteImportant').checked});
-          saveNotes(notes);
-          document.getElementById('noteTitle').value='';document.getElementById('noteImportant').checked=false;
+          var dateVal=document.getElementById('noteDate').value;
+          var note={id:Date.now(),date:dateVal,time:document.getElementById('noteTime').value,title:document.getElementById('noteTitle').value.trim(),important:document.getElementById('noteImportant').checked};
+          if(document.getElementById('noteLunarRepeat').checked){var p=dateVal.split('-');var lun=solar2lunar(parseInt(p[2],10),parseInt(p[1],10),parseInt(p[0],10));note.lunarRepeat=true;note.lunarD=lun.d;note.lunarM=lun.m;}
+          var notes=loadNotes(); notes.push(note); saveNotes(notes);
+          document.getElementById('noteTitle').value='';document.getElementById('noteImportant').checked=false;document.getElementById('noteLunarRepeat').checked=false;
           renderNotes();
         });
         renderNotes();
+        // Ngày kỵ hôm nay (tam nương, nguyệt kỵ)
+        (function(){
+          var el=document.getElementById('kyToday'); if(!el)return;
+          var now=new Date(); var lun=solar2lunar(now.getDate(),now.getMonth()+1,now.getFullYear());
+          var bad=[];
+          if([3,7,13,18,22,27].indexOf(lun.d)>=0)bad.push('Ngày tam nương (âm lịch ngày '+lun.d+') — dân gian kiêng khởi sự việc lớn');
+          if([5,14,23].indexOf(lun.d)>=0)bad.push('Ngày nguyệt kỵ (âm lịch ngày '+lun.d+') — dân gian kiêng xuất hành, khởi sự');
+          el.innerHTML=bad.length?bad.map(function(s){return '<p style="margin:6px 0 0">• '+s+'</p>';}).join(''):'<p style="margin:6px 0 0">Hôm nay (âm lịch '+lun.d+'/'+lun.m+') không phạm tam nương hay nguyệt kỵ.</p>';
+        })();
+        // Xem hạn năm nay
+        var hanForm=document.getElementById('hanForm');
+        document.getElementById('hanYear').value=new Date().getFullYear();
+        hanForm.addEventListener('submit',function(e){
+          e.preventDefault();
+          var out=document.getElementById('hanResult');
+          var bv=document.getElementById('hanBirth').value.split('-');
+          var lun=solar2lunar(parseInt(bv[2],10),parseInt(bv[1],10),parseInt(bv[0],10));
+          var year=parseInt(document.getElementById('hanYear').value,10);
+          var yc=canChiYear(lun.y), yearCc=canChiYear(year);
+          var tuoiAm=year-lun.y+1;
+          var TAMTAI={8:[2,3,4],0:[2,3,4],4:[2,3,4],2:[8,9,10],6:[8,9,10],10:[8,9,10],5:[11,0,1],9:[11,0,1],1:[11,0,1],11:[5,6,7],3:[5,6,7],7:[5,6,7]};
+          var tamTai=TAMTAI[yc.chi].indexOf(yearCc.chi)>=0;
+          var kl=tuoiAm%9, kimLau=[1,3,6,8].indexOf(kl)>=0;
+          var KL_NAMES={1:'Kim Lâu Thân',3:'Kim Lâu Thê',6:'Kim Lâu Tử',8:'Kim Lâu Súc'};
+          var ho=tuoiAm%6, HO_NAMES={1:'Nhất Cát',2:'Nhì Nghi',3:'Tam Địa Sát',4:'Tứ Tấn Tài',5:'Ngũ Thọ Tử',0:'Lục Hoang Ốc'};
+          var hoangOc=[3,5,0].indexOf(ho)>=0;
+          var thaiTue=yearCc.chi===yc.chi?'Năm tuổi (trực thái tuế)':((yc.chi+6)%12===yearCc.chi?'Xung thái tuế':'Không phạm thái tuế');
+          function row(label,bad,detail){return '<div class="good-day"><b>'+(bad?'⚠️ ':'✅ ')+label+'</b><br>'+detail+'</div>';}
+          out.innerHTML='<p style="margin:12px 0 0">Tuổi <b>'+ccStr(yc)+'</b>, năm '+year+' là '+ccStr(yearCc)+', tuổi âm '+tuoiAm+'.</p>'
+            +row('Tam tai',tamTai,tamTai?'Năm '+year+' nằm trong 3 năm tam tai của tuổi '+CHI[yc.chi]+', nên thận trọng việc lớn.':'Năm '+year+' không thuộc tam tai của tuổi '+CHI[yc.chi]+'.')
+            +row('Kim lâu',kimLau,kimLau?'Phạm '+KL_NAMES[kl]+' (tuổi âm '+tuoiAm+'), dân gian kiêng cưới hỏi, xây nhà.':'Không phạm kim lâu (tuổi âm '+tuoiAm+').')
+            +row('Hoang ốc',hoangOc,'Cung '+HO_NAMES[ho]+(hoangOc?', dân gian kiêng xây dựng nhà cửa.':', tốt cho xây dựng.'))
+            +row('Thái tuế',thaiTue!=='Không phạm thái tuế',thaiTue+'.')
+            +'<p style="color:var(--muted);font-size:.85rem">Kết quả theo lịch dân gian để tham khảo.</p>';
+        });
       })();
     </script>
     <div aria-hidden="true" style="height:96px"></div>
