@@ -36,8 +36,9 @@
       /* ---------- Tab panels & thanh tab ---------- */
       .panel[hidden]{ display:none; }
       .tabbar{ position:fixed; left:0; right:0; bottom:0; z-index:60; background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -8px 28px rgba(90,60,20,.12); padding-bottom:env(safe-area-inset-bottom); }
-      .tabbar-in{ max-width:720px; margin:0 auto; display:grid; grid-template-columns:repeat(6,1fr); }
+      .tabbar-in{ max-width:720px; margin:0 auto; display:grid; grid-template-columns:repeat(7,1fr); }
       .tabbtn{ font:inherit; background:none; border:0; border-top:3px solid transparent; cursor:pointer; color:var(--muted); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:8px 2px 9px; font-size:.72rem; font-weight:700; min-height:58px; }
+      .tabbtn span{ line-height:1.05; text-align:center; }
       .tabbtn svg{ width:24px; height:24px; flex:0 0 auto; }
       .tabbtn.active{ color:var(--red); border-top-color:var(--red); }
       .tabbtn:focus-visible{ outline:2px solid var(--gold); outline-offset:-2px; }
@@ -191,8 +192,8 @@
       @media (max-width: 420px){
         .kv{ grid-template-columns:1fr; }
         .factgrid{ grid-template-columns:1fr 1fr; }
-        .tabbtn{ font-size:.66rem; }
-        .tabbtn svg{ width:22px; height:22px; }
+        .tabbtn{ font-size:.6rem; }
+        .tabbtn svg{ width:20px; height:20px; }
       }
     </style>
     <style>
@@ -255,35 +256,6 @@
         <section class="card" style="margin-top:16px" aria-label="Ngày kỵ hôm nay">
           <h3>⚠️ Ngày kỵ hôm nay</h3>
           <div id="kyToday">Đang kiểm tra…</div>
-        </section>
-        <section class="card" id="notesCard" style="margin-top:16px" aria-label="Ghi chú và lịch hẹn">
-          <h3>📌 Ghi chú &amp; lịch hẹn</h3>
-          <div class="wx-actions">
-            <select id="noteFilter" aria-label="Lọc ghi chú">
-              <option value="upcoming">Sắp tới</option>
-              <option value="all">Tất cả</option>
-              <option value="today">Hôm nay</option>
-              <option value="important">⭐ Quan trọng</option>
-              <option value="done">Đã hoàn thành</option>
-            </select>
-          </div>
-          <div id="noteList"></div>
-          <form class="note-form" id="noteForm">
-            <input type="date" id="noteDate" required aria-label="Ngày hẹn">
-            <input type="time" id="noteTime" aria-label="Giờ hẹn">
-            <select id="noteType" class="full" aria-label="Loại ghi chú">
-              <option value="work">💼 Công việc</option>
-              <option value="meeting">🤝 Cuộc họp</option>
-              <option value="gio">🕯️ Giỗ</option>
-              <option value="birthday">🎂 Sinh nhật</option>
-              <option value="home">🏠 Việc nhà</option>
-              <option value="other">📌 Khác</option>
-            </select>
-            <input type="text" id="noteTitle" class="full" required maxlength="120" placeholder="Nội dung ghi chú / lịch hẹn…" aria-label="Nội dung ghi chú">
-            <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteImportant" style="width:auto"> ⭐ Quan trọng</label>
-            <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteLunarRepeat" style="width:auto"> 🔁 Lặp hằng năm theo âm lịch (giỗ, sinh nhật âm)</label>
-            <button type="submit" class="full">＋ Thêm ghi chú</button>
-          </form>
         </section>
         <div class="count-row" id="countRow" aria-label="Đếm ngược sự kiện"></div>
         <section class="card" style="margin-top:16px" aria-label="Ngày mai">
@@ -483,6 +455,37 @@
           </div>
         </section>
       </section>
+      <section class="panel" id="panel-notes" role="tabpanel" aria-label="Ghi chú và lịch hẹn" hidden>
+        <section class="card" id="notesCard" aria-label="Ghi chú và lịch hẹn">
+          <h3>📌 Ghi chú &amp; lịch hẹn</h3>
+          <div class="wx-actions">
+            <select id="noteFilter" aria-label="Lọc ghi chú">
+              <option value="upcoming">Sắp tới</option>
+              <option value="all">Tất cả</option>
+              <option value="today">Hôm nay</option>
+              <option value="important">⭐ Quan trọng</option>
+              <option value="done">Đã hoàn thành</option>
+            </select>
+          </div>
+          <div id="noteList"></div>
+          <form class="note-form" id="noteForm">
+            <input type="date" id="noteDate" required aria-label="Ngày hẹn">
+            <input type="time" id="noteTime" aria-label="Giờ hẹn">
+            <select id="noteType" class="full" aria-label="Loại ghi chú">
+              <option value="work">💼 Công việc</option>
+              <option value="meeting">🤝 Cuộc họp</option>
+              <option value="gio">🕯️ Giỗ</option>
+              <option value="birthday">🎂 Sinh nhật</option>
+              <option value="home">🏠 Việc nhà</option>
+              <option value="other">📌 Khác</option>
+            </select>
+            <input type="text" id="noteTitle" class="full" required maxlength="120" placeholder="Nội dung ghi chú / lịch hẹn…" aria-label="Nội dung ghi chú">
+            <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteImportant" style="width:auto"> ⭐ Quan trọng</label>
+            <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteLunarRepeat" style="width:auto"> 🔁 Lặp hằng năm theo âm lịch (giỗ, sinh nhật âm)</label>
+            <button type="submit" class="full">＋ Thêm ghi chú</button>
+          </form>
+        </section>
+      </section>
     </main>
 
     <!-- ===== Thanh tab dưới cùng ===== -->
@@ -511,6 +514,10 @@
         <button type="button" class="tabbtn" data-tab="weather" role="tab" aria-selected="false" aria-controls="panel-weather">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 18.5a4.5 4.5 0 0 0 .4-8.97A6 6 0 0 0 6.2 11 4 4 0 0 0 7 18.5z"/><path d="M8 21h.01M12 21h.01M16 21h.01"/></svg>
           <span>Thời tiết</span>
+        </button>
+        <button type="button" class="tabbtn" data-tab="notes" role="tab" aria-selected="false" aria-controls="panel-notes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5-2.2 2.2-1.8-.7-3.4 3.4.7 1.8-2.2 2.2-1.8-5.2-5.2-1.8 2.2-2.2 1.8.7 3.4-3.4-.7-1.8z"/><path d="M8.5 15.5L4 20"/></svg>
+          <span>Ghi chú</span>
         </button>
       </div>
     </nav>
@@ -794,7 +801,7 @@
     }
 
     /* ---------- Chuyển tab ---------- */
-    var TAB_NAMES = ['today', 'month', 'good', 'convert', 'events', 'weather'];
+    var TAB_NAMES = ['today', 'month', 'good', 'convert', 'events', 'weather', 'notes'];
     function switchTab(name){
       for (var i = 0; i < TAB_NAMES.length; i++){
         var p = $('panel-' + TAB_NAMES[i]);
@@ -1495,8 +1502,7 @@
         document.getElementById('noteCorner').addEventListener('click',function(){
           document.getElementById('noteFilter').value='upcoming';
           renderNotes();
-          switchTab('today');
-          setTimeout(function(){document.getElementById('notesCard').scrollIntoView({behavior:'smooth',block:'start'});},80);
+          switchTab('notes');
         });
         var form=document.getElementById('noteForm');
         document.getElementById('noteDate').value=todayKey(new Date());
