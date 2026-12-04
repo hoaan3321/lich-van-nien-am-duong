@@ -195,6 +195,28 @@
         .tabbtn svg{ width:22px; height:22px; }
       }
     </style>
+    <style>
+      .now-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+      @media (max-width:560px){.now-grid{grid-template-columns:1fr}}
+      .clock{font-size:2.1rem;font-weight:800;line-height:1.15;color:var(--red)}
+      .clock-date{color:var(--muted);font-weight:600}
+      .wx-temp{font-size:1.7rem;font-weight:800}
+      .wx-days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+      .wx-day{background:var(--surface2);border-radius:10px;padding:8px;text-align:center;font-size:.85rem}
+      .wx-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+      .wx-actions button,.wx-actions select{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+      .note-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+      .note-form .full{grid-column:1/-1}
+      .note-form input,.note-form textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 11px}
+      .note-form button{font:inherit;font-weight:800;border:0;border-radius:10px;background:var(--red);color:#fff;padding:10px 14px;cursor:pointer}
+      .note-item{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--surface)}
+      .note-item.important{border-color:var(--red);background:var(--red-soft)}
+      .note-item.today{outline:2px solid var(--gold)}
+      .note-item .grow{flex:1}
+      .note-item .when{color:var(--muted);font-size:.85rem;font-weight:700}
+      .note-del{border:0;background:none;color:var(--red);font:inherit;font-weight:800;cursor:pointer;padding:4px 6px}
+      .note-empty{color:var(--muted);margin-top:8px}
+    </style>
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#b91c1c">
   </head>
@@ -204,6 +226,32 @@
       <!-- ===== TAB: Hôm nay ===== -->
       <section class="panel" id="panel-today" role="tabpanel" aria-label="Hôm nay">
         <section class="hero" id="hero" aria-label="Hôm nay"></section>
+        <div class="now-grid">
+          <section class="card" aria-label="Giờ hiện tại">
+            <h3>🕐 Giờ hiện tại</h3>
+            <div class="clock" id="liveClock">--:--:--</div>
+            <div class="clock-date" id="liveClockDate"></div>
+          </section>
+          <section class="card" aria-label="Thời tiết">
+            <h3>🌤️ Thời tiết</h3>
+            <div id="weatherBox">Đang tải thời tiết…</div>
+            <div class="wx-actions">
+              <button type="button" id="weatherLocate">📍 Vị trí của tôi</button>
+              <select id="weatherCity" aria-label="Chọn thành phố"></select>
+            </div>
+          </section>
+        </div>
+        <section class="card" style="margin-top:16px" aria-label="Ghi chú và lịch hẹn">
+          <h3>📌 Ghi chú &amp; lịch hẹn</h3>
+          <div id="noteList"></div>
+          <form class="note-form" id="noteForm">
+            <input type="date" id="noteDate" required aria-label="Ngày hẹn">
+            <input type="time" id="noteTime" aria-label="Giờ hẹn">
+            <input type="text" id="noteTitle" class="full" required maxlength="120" placeholder="Nội dung ghi chú / lịch hẹn…" aria-label="Nội dung ghi chú">
+            <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="noteImportant" style="width:auto"> ⭐ Quan trọng</label>
+            <button type="submit" class="full">＋ Thêm ghi chú</button>
+          </form>
+        </section>
         <div class="count-row" id="countRow" aria-label="Đếm ngược sự kiện"></div>
         <section class="card" style="margin-top:16px" aria-label="Ngày mai">
           <h2>Ngày mai</h2>
@@ -1216,6 +1264,77 @@
       findGoodDays();
     }
     init();
+    </script>
+    <script>
+      (function(){
+        function pad(n){return String(n).padStart(2,'0');}
+        function todayKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+        // Đồng hồ trực tiếp
+        var clockEl=document.getElementById('liveClock'), clockDateEl=document.getElementById('liveClockDate');
+        function tick(){
+          var now=new Date();
+          if(clockEl) clockEl.textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+          if(clockDateEl) clockDateEl.textContent=now.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+        }
+        tick(); setInterval(tick,1000);
+        // Thời tiết (Open-Meteo, không cần khóa)
+        var CITIES=[['Hà Nội',21.03,105.85],['Hải Phòng',20.86,106.68],['Huế',16.46,107.59],['Đà Nẵng',16.05,108.22],['Nha Trang',12.24,109.20],['Đà Lạt',11.94,108.44],['TP. Hồ Chí Minh',10.82,106.63],['Cần Thơ',10.03,105.79]];
+        var WX={0:['☀️','Trời quang'],1:['🌤️','Ít mây'],2:['⛅','Mây rải rác'],3:['☁️','Nhiều mây'],45:['🌫️','Sương mù'],48:['🌫️','Sương mù'],51:['🌦️','Mưa phùn nhẹ'],53:['🌦️','Mưa phùn'],55:['🌦️','Mưa phùn dày'],61:['🌧️','Mưa nhẹ'],63:['🌧️','Mưa vừa'],65:['🌧️','Mưa to'],80:['🌦️','Mưa rào nhẹ'],81:['🌧️','Mưa rào'],82:['⛈️','Mưa rào mạnh'],95:['⛈️','Giông'],96:['⛈️','Giông kèm mưa đá'],99:['⛈️','Giông kèm mưa đá']};
+        var wxBox=document.getElementById('weatherBox'), wxCity=document.getElementById('weatherCity'), wxLoc=document.getElementById('weatherLocate');
+        CITIES.forEach(function(c,i){var o=document.createElement('option');o.value=i;o.textContent=c[0];wxCity.appendChild(o);});
+        var savedCity=0; try{savedCity=parseInt(localStorage.getItem('lich-city')||'0',10)||0;}catch(e){}
+        wxCity.value=String(savedCity);
+        function wxText(code){return WX[code]||['🌡️','—'];}
+        function loadWeather(lat,lon,label){
+          wxBox.textContent='Đang tải thời tiết…';
+          var url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FBangkok&forecast_days=3';
+          fetch(url).then(function(r){return r.json();}).then(function(d){
+            var c=d.current, w=wxText(c.weather_code);
+            var html='<div><span class="wx-temp">'+w[0]+' '+Math.round(c.temperature_2m)+'°C</span> '+w[1]+'</div>';
+            html+='<div>'+label+' · Độ ẩm '+c.relative_humidity_2m+'% · Gió '+Math.round(c.wind_speed_10m)+' km/h</div>';
+            html+='<div class="wx-days">';
+            for(var i=0;i<3;i++){var dw=wxText(d.daily.weather_code[i]);var dt=new Date(d.daily.time[i]+'T00:00:00');html+='<div class="wx-day"><b>'+(i===0?'Hôm nay':dt.toLocaleDateString('vi-VN',{weekday:'short'}))+'</b><br>'+dw[0]+' '+Math.round(d.daily.temperature_2m_min[i])+'–'+Math.round(d.daily.temperature_2m_max[i])+'°C</div>';}
+            html+='</div>';
+            wxBox.innerHTML=html;
+          }).catch(function(){wxBox.textContent='Chưa tải được thời tiết. Thầy kiểm tra kết nối mạng rồi thử lại nhé.';});
+        }
+        function loadCity(i){var c=CITIES[i];try{localStorage.setItem('lich-city',String(i));}catch(e){}loadWeather(c[1],c[2],c[0]);}
+        wxCity.addEventListener('change',function(){loadCity(parseInt(wxCity.value,10));});
+        wxLoc.addEventListener('click',function(){
+          if(!navigator.geolocation){wxBox.textContent='Thiết bị chưa hỗ trợ định vị, thầy chọn thành phố bên cạnh nhé.';return;}
+          wxBox.textContent='Đang lấy vị trí…';
+          navigator.geolocation.getCurrentPosition(function(p){loadWeather(p.coords.latitude.toFixed(3),p.coords.longitude.toFixed(3),'Vị trí hiện tại');},function(){wxBox.textContent='Chưa lấy được vị trí, thầy chọn thành phố bên cạnh nhé.';},{timeout:10000});
+        });
+        loadCity(savedCity);
+        // Ghi chú & lịch hẹn (lưu trên thiết bị)
+        var KEY='lich-notes-v1';
+        function loadNotes(){try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return[];}}
+        function saveNotes(n){try{localStorage.setItem(KEY,JSON.stringify(n));}catch(e){}}
+        function esc(s){return String(s).replace(/[&<>"']/g,function(ch){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
+        var listEl=document.getElementById('noteList');
+        function renderNotes(){
+          var notes=loadNotes().sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''));});
+          var tk=todayKey(new Date());
+          if(!notes.length){listEl.innerHTML='<div class="note-empty">Chưa có ghi chú nào. Thầy thêm lịch hẹn ở dưới nhé.</div>';return;}
+          listEl.innerHTML=notes.map(function(n){
+            var d=new Date(n.date+'T00:00:00');
+            var when=d.toLocaleDateString('vi-VN',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+(n.time?' · '+n.time:'')+(n.date===tk?' · Hôm nay':'');
+            return '<div class="note-item'+(n.important?' important':'')+(n.date===tk?' today':'')+'"><div class="grow"><div>'+(n.important?'⭐ ':'')+esc(n.title)+'</div><div class="when">'+when+'</div></div><button type="button" class="note-del" data-del="'+n.id+'" aria-label="Xóa ghi chú">✕</button></div>';
+          }).join('');
+          listEl.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){saveNotes(loadNotes().filter(function(n){return String(n.id)!==b.getAttribute('data-del');}));renderNotes();});});
+        }
+        var form=document.getElementById('noteForm');
+        document.getElementById('noteDate').value=todayKey(new Date());
+        form.addEventListener('submit',function(e){
+          e.preventDefault();
+          var notes=loadNotes();
+          notes.push({id:Date.now(),date:document.getElementById('noteDate').value,time:document.getElementById('noteTime').value,title:document.getElementById('noteTitle').value.trim(),important:document.getElementById('noteImportant').checked});
+          saveNotes(notes);
+          document.getElementById('noteTitle').value='';document.getElementById('noteImportant').checked=false;
+          renderNotes();
+        });
+        renderNotes();
+      })();
     </script>
     <div aria-hidden="true" style="height:96px"></div>
     <button id="installAppBtn" type="button" style="position:fixed;right:16px;bottom:92px;z-index:9999;border:0;border-radius:999px;background:#b91c1c;color:#fff;font:700 15px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer">📲 Cài ứng dụng</button>
