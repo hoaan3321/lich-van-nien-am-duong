@@ -1475,11 +1475,25 @@
           var hoangOc=[3,5,0].indexOf(ho)>=0;
           var thaiTue=yearCc.chi===yc.chi?'Năm tuổi (trực thái tuế)':((yc.chi+6)%12===yearCc.chi?'Xung thái tuế':'Không phạm thái tuế');
           function row(label,bad,detail){return '<div class="good-day"><b>'+(bad?'⚠️ ':'✅ ')+label+'</b><br>'+detail+'</div>';}
+          function yearLabel(y){return y+' ('+ccStr(canChiYear(y))+')';}
+          var tamTaiYears=[], kimLauYears=[], goodBuildYears=[];
+          for(var yy=year-1;yy<=year+12;yy++){
+            var cc=canChiYear(yy), ta=yy-lun.y+1;
+            if(TAMTAI[yc.chi].indexOf(cc.chi)>=0)tamTaiYears.push(yy);
+            if([1,3,6,8].indexOf(ta%9)>=0)kimLauYears.push(yy);
+            if(TAMTAI[yc.chi].indexOf(cc.chi)<0&&[1,3,6,8].indexOf(ta%9)<0&&[3,5,0].indexOf(ta%6)<0)goodBuildYears.push(yy);
+          }
+          var xungMonths=[], goodMonths2=[];
+          for(var lm2=1;lm2<=12;lm2++){var mc2=(lm2+1)%12;var rel3=chiRelation(yc.chi,mc2);if(rel3==='xung')xungMonths.push('Tháng '+lm2+' âm');if(rel3==='tam hợp'||rel3==='lục hợp')goodMonths2.push('Tháng '+lm2+' âm ('+rel3+')');}
+          var xungDays=[];
+          var curM=new Date().getMonth()+1;
+          if(year===new Date().getFullYear()){var dim=new Date(year,curM,0).getDate();for(var dd2=1;dd2<=dim;dd2++){var inf2=dayInfo(dd2,curM,year);if((yc.chi+6)%12===inf2.dayCanChi.chi)xungDays.push(dd2+'/'+curM);}}
           out.innerHTML='<p style="margin:12px 0 0">Tuổi <b>'+ccStr(yc)+'</b>, năm '+year+' là '+ccStr(yearCc)+', tuổi âm '+tuoiAm+'.</p>'
-            +row('Tam tai',tamTai,tamTai?'Năm '+year+' nằm trong 3 năm tam tai của tuổi '+CHI[yc.chi]+', nên thận trọng việc lớn.':'Năm '+year+' không thuộc tam tai của tuổi '+CHI[yc.chi]+'.')
-            +row('Kim lâu',kimLau,kimLau?'Phạm '+KL_NAMES[kl]+' (tuổi âm '+tuoiAm+'), dân gian kiêng cưới hỏi, xây nhà.':'Không phạm kim lâu (tuổi âm '+tuoiAm+').')
-            +row('Hoang ốc',hoangOc,'Cung '+HO_NAMES[ho]+(hoangOc?', dân gian kiêng xây dựng nhà cửa.':', tốt cho xây dựng.'))
+            +row('Tam tai',tamTai,(tamTai?'Năm '+year+' nằm trong 3 năm tam tai của tuổi '+CHI[yc.chi]+', nên thận trọng việc lớn.':'Năm '+year+' không thuộc tam tai của tuổi '+CHI[yc.chi]+'.')+' Các năm tam tai gần nhất: '+tamTaiYears.slice(0,3).map(yearLabel).join(', ')+'.')
+            +row('Kim lâu',kimLau,(kimLau?'Phạm '+KL_NAMES[kl]+' (tuổi âm '+tuoiAm+'), dân gian kiêng cưới hỏi, xây nhà.':'Không phạm kim lâu (tuổi âm '+tuoiAm+').')+' Các năm phạm kim lâu gần nhất: '+kimLauYears.slice(0,3).map(yearLabel).join(', ')+'.')
+            +row('Hoang ốc',hoangOc,'Cung '+HO_NAMES[ho]+(hoangOc?', dân gian kiêng xây dựng nhà cửa.':', tốt cho xây dựng.')+' Năm tốt để xây nhà, cưới hỏi gần nhất: '+goodBuildYears.slice(0,3).map(yearLabel).join(', ')+'.')
             +row('Thái tuế',thaiTue!=='Không phạm thái tuế',thaiTue+'.')
+            +'<div class="good-day"><b>📅 Tháng trong năm '+year+'</b><br>Tháng tốt cho tuổi này: '+(goodMonths2.join(', ')||'không có tháng hợp rõ rệt')+'<br>Tháng xung tuổi, nên tránh việc lớn: '+(xungMonths.join(', ')||'không có')+(xungDays.length?'<br>Ngày xung tuổi trong tháng '+curM+'/'+year+': '+xungDays.join(', '):'')+'</div>'
             +'<p style="color:var(--muted);font-size:.85rem">Kết quả theo lịch dân gian để tham khảo.</p>';
         });
         // Phân tích ngày: nên làm / không nên làm kèm lý do
