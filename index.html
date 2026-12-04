@@ -4,7 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#a31621" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Lịch vạn niên" />
+    <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAEFElEQVR4nO3dvW4jVRiAYS/iEmhY0YGQaJG4E0TFtVBwLVSIO0GiRULQoaXZbgtaikEhG2InPu+M7Tl5nmp/5M9x5vWxPT5OXv397u0BRn1w7S+AfRMQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIvlwo7k/ffpVnPD1Hz9f5oqu65I385nXdZaVA9r74Zzb3dFZsaTVApLOjiwHa5WM1nkOtEU9z5k5QbVXvJmrjF0hoO2O4unJE9SzuOLN7MNrQFsfxWPzp6lnccWbGa8iBXSZo/j/a5msnsUVb2a5olfDP2BqyqP4ko09p3YikWQwIMvPfMaOqRWIREAkIwF5/JrVwJG1ApEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERDLyQzbfvvntcDh88tmXG3w9XM2fv/9yOBw+ev35WZeyApEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQyWq/N/45fvzu9f2/fvP9m9XHrjVzX2M3+sY+x+W2czy4kYt4Ux+daezYzJveznHse3fs38tMY+PMs3gORHKJgE7fG8buK09eytjLLEJWIBIBkQiI5BIBnX5JOfYi9slLGXuZs0FWIJILBXTs3lDuJScua+zFTkZf9IOF3srYaOwq39ixM9E+mcq/bvqtDGYlIBIBkQiIREAkAiIREImASGyqP+qHj7+4+/O3f/261tibPRM9xqb6R9xP576YkU3143a0qf5YPaf/60k21cMjbKp/z5NrzNgiZFM9PE5AJAIisan+PU++UB97JW9TPTzOpvqHTqwx5USiTfX/eSGb6l/aWxk21ZPc9FsZzEpAJAIiERCJgEgERCIgEgGRCIjEpzJmGOtTGYMm+J0EG431qYzxmcbGmWexqX7asTbVswMCIhEQiYBIfCpj2rFTfSpjR5vq5xhrU/3g2Bs/ZbzRWJvqub6bPhPNrAREIiASAZEIiERAJAIiERCJgEhsqp9hrE31gybY/b7RWJvqx2caG2eexab6acfaVM8OCIhEQCQCIrGpftqxNtUPzjQ2zjyLTfUzjLWpnuu76TPRzEpAJAIiERDJSEDL86zlORdzGHsGfbACEQmIZDAgj2IzGX78OvQVSEN7F4/geEBjwXKbho9mWoE8kO1defBajLwX9sDy1tjBu2O7cne3j48kK7wKu/sKLEV7sVY9h1VWoMXdOrSwGt2gB/fwVZ7FrhbQ4kFG3KYVXwCtHNAdJd2gLV44bxUQL4S3MkgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiL5B3fni50lIOrSAAAAAElFTkSuQmCC" />
     <title>Lịch vạn niên âm dương</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -927,6 +933,26 @@
       renderConverters();
     }
     init();
+    </script>
+  
+    <button id="installBtn" type="button" style="position:fixed;right:16px;bottom:16px;z-index:60;background:#a31621;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:700;box-shadow:0 10px 30px rgba(90,60,20,.25);cursor:pointer">📲 Cài ứng dụng</button>
+    <div id="installHelp" hidden style="position:fixed;right:16px;bottom:76px;z-index:60;max-width:320px;background:#fffdf8;color:#2a2019;border:1px solid #e3d9c6;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(90,60,20,.25);font-size:.95rem">Trên Chrome: bấm menu <b>⋮</b> ở góc trên bên phải rồi chọn <b>Cài đặt ứng dụng</b> (hoặc <b>Thêm vào màn hình chính</b>). Trên iPhone: mở bằng Safari, bấm <b>Chia sẻ</b> rồi chọn <b>Thêm vào màn hình chính</b>.</div>
+    <script>
+      (function(){
+        var btn = document.getElementById('installBtn');
+        var help = document.getElementById('installHelp');
+        var deferred = null;
+        if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) { btn.style.display = 'none'; }
+        window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; });
+        window.addEventListener('appinstalled', function(){ btn.style.display = 'none'; help.hidden = true; });
+        btn.addEventListener('click', function(){
+          if (deferred) { deferred.prompt(); deferred.userChoice.then(function(){ deferred = null; }); }
+          else { help.hidden = !help.hidden; }
+        });
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+        }
+      })();
     </script>
   </body>
 </html>
