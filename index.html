@@ -36,7 +36,7 @@
       /* ---------- Tab panels & thanh tab ---------- */
       .panel[hidden]{ display:none; }
       .tabbar{ position:fixed; left:0; right:0; bottom:0; z-index:60; background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -8px 28px rgba(90,60,20,.12); padding-bottom:env(safe-area-inset-bottom); }
-      .tabbar-in{ max-width:720px; margin:0 auto; display:grid; grid-template-columns:repeat(7,1fr); }
+      .tabbar-in{ max-width:720px; margin:0 auto; display:grid; grid-template-columns:repeat(8,1fr); }
       .tabbtn{ font:inherit; background:none; border:0; border-top:3px solid transparent; cursor:pointer; color:var(--muted); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:8px 2px 9px; font-size:.72rem; font-weight:700; min-height:58px; }
       .tabbtn span{ line-height:1.05; text-align:center; }
       .tabbtn svg{ width:24px; height:24px; flex:0 0 auto; }
@@ -192,8 +192,8 @@
       @media (max-width: 420px){
         .kv{ grid-template-columns:1fr; }
         .factgrid{ grid-template-columns:1fr 1fr; }
-        .tabbtn{ font-size:.6rem; }
-        .tabbtn svg{ width:20px; height:20px; }
+        .tabbtn{ font-size:.55rem; }
+        .tabbtn svg{ width:18px; height:18px; }
       }
     </style>
     <style>
@@ -512,6 +512,39 @@
           </form>
         </section>
       </section>
+      <section class="panel" id="panel-fortune" role="tabpanel" aria-label="Phong thủy, tử vi và thần số học" hidden>
+        <section class="card" aria-label="Phong thủy theo tuổi">
+          <h3>🧭 Phong thủy theo tuổi</h3>
+          <p class="hint">Xem cung phi, hướng nhà hợp tuổi, màu hợp mệnh và tuổi hợp.</p>
+          <form class="birth-form" id="fengForm">
+            <div><label for="fengBirth">Ngày sinh</label><input type="date" id="fengBirth" required></div>
+            <div><label for="fengGender">Giới tính</label><select id="fengGender"><option value="nam">Nam</option><option value="nu">Nữ</option></select></div>
+            <div><label aria-hidden="true">&nbsp;</label><button type="submit">Xem phong thủy</button></div>
+          </form>
+          <div id="fengResult"></div>
+        </section>
+        <section class="card" aria-label="Tử vi năm và tháng">
+          <h3>🔮 Tử vi năm &amp; tháng</h3>
+          <p class="hint">Tổng quan năm/tháng theo tuổi, ngũ hành và các hạn dân gian.</p>
+          <form class="birth-form" id="astroForm">
+            <div><label for="astroBirth">Ngày sinh</label><input type="date" id="astroBirth" required></div>
+            <div><label for="astroYear">Năm xem</label><input type="number" id="astroYear" min="1900" max="2100" required></div>
+            <div><label for="astroMonth">Tháng xem</label><input type="month" id="astroMonth" required></div>
+            <div><label aria-hidden="true">&nbsp;</label><button type="submit">Xem tử vi</button></div>
+          </form>
+          <div id="astroResult"></div>
+        </section>
+        <section class="card" aria-label="Thần số học">
+          <h3>🔢 Thần số học</h3>
+          <p class="hint">Tính số đường đời, số sứ mệnh, số linh hồn và năm cá nhân.</p>
+          <form class="birth-form" id="numForm">
+            <div><label for="numName">Họ và tên</label><input type="text" id="numName" required maxlength="80" placeholder="Ví dụ: Nguyễn Văn A"></div>
+            <div><label for="numBirth">Ngày sinh</label><input type="date" id="numBirth" required></div>
+            <div><label aria-hidden="true">&nbsp;</label><button type="submit">Tính thần số học</button></div>
+          </form>
+          <div id="numResult"></div>
+        </section>
+      </section>
     </main>
 
     <!-- ===== Thanh tab dưới cùng ===== -->
@@ -544,6 +577,10 @@
         <button type="button" class="tabbtn" data-tab="notes" role="tab" aria-selected="false" aria-controls="panel-notes">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5-2.2 2.2-1.8-.7-3.4 3.4.7 1.8-2.2 2.2-1.8-5.2-5.2-1.8 2.2-2.2 1.8.7 3.4-3.4-.7-1.8z"/><path d="M8.5 15.5L4 20"/></svg>
           <span>Ghi chú</span>
+        </button>
+        <button type="button" class="tabbtn" data-tab="fortune" role="tab" aria-selected="false" aria-controls="panel-fortune">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/><circle cx="12" cy="12" r="1"/></svg>
+          <span>Tử vi</span>
         </button>
       </div>
     </nav>
@@ -827,7 +864,7 @@
     }
 
     /* ---------- Chuyển tab ---------- */
-    var TAB_NAMES = ['today', 'month', 'good', 'convert', 'events', 'weather', 'notes'];
+    var TAB_NAMES = ['today', 'month', 'good', 'convert', 'events', 'weather', 'notes', 'fortune'];
     function switchTab(name){
       for (var i = 0; i < TAB_NAMES.length; i++){
         var p = $('panel-' + TAB_NAMES[i]);
@@ -1583,6 +1620,93 @@
             +row('Thái tuế',thaiTue!=='Không phạm thái tuế',thaiTue+'.')
             +'<div class="good-day"><b>📅 Tháng trong năm '+year+'</b><br>Tháng tốt cho tuổi này: '+(goodMonths2.join(', ')||'không có tháng hợp rõ rệt')+'<br>Tháng xung tuổi, nên tránh việc lớn: '+(xungMonths.join(', ')||'không có')+(xungDays.length?'<br>Ngày xung tuổi trong tháng '+curM+'/'+year+': '+xungDays.join(', '):'')+'</div>'
             +'<p style="color:var(--muted);font-size:.85rem">Kết quả theo lịch dân gian để tham khảo.</p>';
+        });
+        // Phong thủy, tử vi, thần số học
+        function elementOfNapAm(s){if(s.indexOf('Kim')>=0)return 'Kim';if(s.indexOf('Mộc')>=0)return 'Mộc';if(s.indexOf('Thủy')>=0)return 'Thủy';if(s.indexOf('Hỏa')>=0)return 'Hỏa';return 'Thổ';}
+        var ELEMENT_COLORS={Kim:'trắng, vàng kim, bạc; hạn chế đỏ/hồng',Mộc:'xanh lá, xanh ngọc; hạn chế trắng và kim loại lạnh',Thủy:'đen, xanh dương; hạn chế vàng nâu',Hỏa:'đỏ, hồng, tím; hạn chế đen/xanh dương',Thổ:'vàng, nâu, cam đất; hạn chế xanh lá'};
+        function cungPhiOf(lunarYear,gender){
+          var yy=lunarYear%100, n;
+          if(gender==='nam'){n=(100-yy)%9;if(n===0)n=9;if(n===5)n=2;}
+          else{n=(yy+4)%9;if(n===0)n=9;if(n===5)n=8;}
+          var names={1:'Khảm',2:'Khôn',3:'Chấn',4:'Tốn',6:'Càn',7:'Đoài',8:'Cấn',9:'Ly'};
+          return {num:n,name:names[n],group:[1,3,4,9].indexOf(n)>=0?'Đông tứ mệnh':'Tây tứ mệnh'};
+        }
+        function tamHopAges(chi){for(var i=0;i<TAMHOP.length;i++){if(TAMHOP[i].indexOf(chi)>=0)return TAMHOP[i].filter(function(x){return x!==chi;}).map(function(x){return CHI[x];});}return [];}
+        document.getElementById('fengForm').addEventListener('submit',function(e){
+          e.preventDefault();
+          var bv=document.getElementById('fengBirth').value.split('-');
+          var lun=solar2lunar(parseInt(bv[2],10),parseInt(bv[1],10),parseInt(bv[0],10));
+          var yc=canChiYear(lun.y), el=elementOfNapAm(napAm(yc.can,yc.chi));
+          var cp=cungPhiOf(lun.y,document.getElementById('fengGender').value);
+          var goodDir=cp.group==='Đông tứ mệnh'?['Đông','Đông Nam','Nam','Bắc']:['Tây','Tây Bắc','Tây Nam','Đông Bắc'];
+          var badDir=cp.group==='Đông tứ mệnh'?['Tây','Tây Bắc','Tây Nam','Đông Bắc']:['Đông','Đông Nam','Nam','Bắc'];
+          document.getElementById('fengResult').innerHTML='<p style="margin:12px 0 0">Tuổi <b>'+ccStr(yc)+'</b>, mệnh '+napAm(yc.can,yc.chi)+' (hành '+el+'), cung phi <b>'+cp.name+'</b> — '+cp.group+'.</p>'
+            +'<div class="good-day"><b>🏠 Hướng nhà hợp tuổi</b><br>Hướng tốt: '+goodDir.join(', ')+'<br>Hướng nên tránh: '+badDir.join(', ')+'</div>'
+            +'<div class="good-day"><b>🎨 Màu hợp mệnh</b><br>'+ELEMENT_COLORS[el]+'</div>'
+            +'<div class="good-day"><b>🤝 Tuổi hợp</b><br>Tam hợp: '+tamHopAges(yc.chi).join(', ')+'<br>Lục hợp: '+CHI[LUC_HOP[yc.chi]]+'</div>'
+            +'<p style="color:var(--muted);font-size:.85rem">Phong thủy Bát trạch để tham khảo; chọn nhà còn cần xét vị trí, ánh sáng, thông gió và điều kiện thực tế.</p>';
+        });
+        var SINH_MAP={Mộc:'Hỏa',Hỏa:'Thổ',Thổ:'Kim',Kim:'Thủy',Thủy:'Mộc'};
+        var KHAC_MAP={Mộc:'Thổ',Thổ:'Thủy',Thủy:'Hỏa',Hỏa:'Kim',Kim:'Mộc'};
+        function elementRelation(birthEl,yearEl){
+          if(birthEl===yearEl)return 'cùng hành: dễ ổn định, nên tránh trì trệ';
+          if(SINH_MAP[yearEl]===birthEl)return 'năm sinh cho mệnh: thuận lợi, dễ được hỗ trợ';
+          if(SINH_MAP[birthEl]===yearEl)return 'mệnh sinh cho năm: hao sức, nên giữ sức và chọn việc vừa sức';
+          if(KHAC_MAP[yearEl]===birthEl)return 'năm khắc mệnh: nên thận trọng với việc lớn';
+          return 'mệnh khắc năm: chủ động nắm cơ hội, tránh nóng vội';
+        }
+        document.getElementById('astroYear').value=new Date().getFullYear();
+        document.getElementById('astroMonth').value=new Date().getFullYear()+'-'+pad(new Date().getMonth()+1);
+        document.getElementById('astroForm').addEventListener('submit',function(e){
+          e.preventDefault();
+          var bv=document.getElementById('astroBirth').value.split('-'), mv=document.getElementById('astroMonth').value.split('-');
+          var lun=solar2lunar(parseInt(bv[2],10),parseInt(bv[1],10),parseInt(bv[0],10));
+          var year=parseInt(document.getElementById('astroYear').value,10), sy=parseInt(mv[0],10), sm=parseInt(mv[1],10);
+          var yc=canChiYear(lun.y), yearCc=canChiYear(year), tuoiAm=year-lun.y+1;
+          var birthEl=elementOfNapAm(napAm(yc.can,yc.chi)), yearEl=elementOfNapAm(napAm(yearCc.can,yearCc.chi));
+          var TAMTAI2={8:[2,3,4],0:[2,3,4],4:[2,3,4],2:[8,9,10],6:[8,9,10],10:[8,9,10],5:[11,0,1],9:[11,0,1],1:[11,0,1],11:[5,6,7],3:[5,6,7],7:[5,6,7]};
+          var tamTai=TAMTAI2[yc.chi].indexOf(yearCc.chi)>=0, kimLau=[1,3,6,8].indexOf(tuoiAm%9)>=0, hoangOc=[3,5,0].indexOf(tuoiAm%6)>=0;
+          var relText=elementRelation(birthEl,yearEl);
+          var work=tamTai?'Năm tam tai: giữ ổn định, tránh mở rộng mạo hiểm.':'Có thể chủ động kế hoạch, vẫn nên kiểm tra kỹ hợp đồng và giấy tờ.';
+          var money=KHAC_MAP[yearEl]===birthEl?'Tài lộc cần thận trọng: tránh vay lớn, đầu tư theo cảm tính.':'Tài lộc ở mức vừa: ưu tiên tích lũy và chi tiêu có kế hoạch.';
+          var health=SINH_MAP[birthEl]===yearEl?'Sức khỏe dễ hao sức: ngủ đủ, khám định kỳ, tránh làm việc quá sức.':'Sức khỏe giữ nhịp sinh hoạt đều, vận động nhẹ và nghỉ ngơi hợp lý.';
+          var family=kimLau?'Gia đạo/cưới hỏi nên cân nhắc kỹ vì năm phạm kim lâu.':'Gia đạo tương đối yên, hợp chăm sóc nhà cửa và gắn kết gia đình.';
+          if(hoangOc)family+=' Xây dựng nhà cửa nên xem thêm ngày tốt vì năm phạm hoang ốc.';
+          var mid=dayInfo(15,sm,sy), monthRel=chiRelation(yc.chi,(mid.lunar.m+1)%12);
+          var scored=[], dim=new Date(sy,sm,0).getDate();
+          for(var d=1;d<=dim;d++){var info=dayInfo(d,sm,sy);var r2=chiRelation(yc.chi,info.dayCanChi.chi);if(r2==='xung')continue;var sc=0;if(info.god.hoang)sc+=2;if(['Khai','Thành','Mãn','Định'].indexOf(info.truc)>=0)sc+=2;if(r2==='tam hợp')sc+=2;if(r2==='lục hợp')sc+=1;if(sc>=3)scored.push({d:d,sc:sc,info:info});}
+          scored.sort(function(a,b){return b.sc-a.sc||a.d-b.d;});
+          document.getElementById('astroResult').innerHTML='<p style="margin:12px 0 0">Tuổi <b>'+ccStr(yc)+'</b> (mệnh '+birthEl+'), năm '+year+' là '+ccStr(yearCc)+' (hành '+yearEl+'), tuổi âm '+tuoiAm+'. Quan hệ ngũ hành: '+relText+'.</p>'
+            +'<div class="good-day"><b>💼 Công việc</b><br>'+work+'</div>'
+            +'<div class="good-day"><b>💰 Tài lộc</b><br>'+money+'</div>'
+            +'<div class="good-day"><b>❤️ Sức khỏe</b><br>'+health+'</div>'
+            +'<div class="good-day"><b>🏡 Gia đạo</b><br>'+family+'</div>'
+            +'<div class="good-day"><b>📅 Tháng '+sm+'/'+sy+'</b><br>Quan hệ với tuổi: '+(monthRel||'bình hòa')+'<br>Ngày đẹp trong tháng: '+(scored.slice(0,5).map(function(s){return s.d+'/'+sm;}).join(', ')||'chưa có ngày nổi bật')+'</div>'
+            +'<p style="color:var(--muted);font-size:.85rem">Tử vi tổng quan theo tuổi và ngũ hành để tham khảo, không thay cho quyết định thực tế.</p>';
+        });
+        function digitSum(n){var s=0;String(n).split('').forEach(function(ch){s+=parseInt(ch,10)||0;});return s;}
+        function reduceNum(n){while(n>9&&[11,22,33].indexOf(n)<0)n=digitSum(n);return n;}
+        var NUM_MEANING={1:'lãnh đạo, độc lập, tiên phong',2:'hòa hợp, nhạy cảm, hợp tác',3:'sáng tạo, biểu đạt, lạc quan',4:'kỷ luật, bền bỉ, thực tế',5:'tự do, linh hoạt, trải nghiệm',6:'trách nhiệm, chăm sóc, gia đình',7:'phân tích, trực giác, chiều sâu',8:'quản trị, thành tựu, tài chính',9:'nhân ái, bao dung, hoàn thiện',11:'trực giác mạnh, truyền cảm hứng',22:'xây dựng lớn, biến ý tưởng thành hệ thống',33:'chữa lành, phụng sự, yêu thương'};
+        document.getElementById('numForm').addEventListener('submit',function(e){
+          e.preventDefault();
+          var bv=document.getElementById('numBirth').value.split('-');
+          var by=parseInt(bv[0],10), bm=parseInt(bv[1],10), bd=parseInt(bv[2],10);
+          var life=reduceNum(digitSum(by)+digitSum(bm)+digitSum(bd));
+          var birthday=reduceNum(bd), attitude=reduceNum(bd+bm);
+          var name=document.getElementById('numName').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toUpperCase();
+          var destiny=0,soul=0,personality=0;
+          name.split('').forEach(function(ch){if(ch>='A'&&ch<='Z'){var v=((ch.charCodeAt(0)-65)%9)+1;destiny+=v;if('AEIOU'.indexOf(ch)>=0)soul+=v;else personality+=v;}});
+          destiny=reduceNum(destiny);soul=reduceNum(soul);personality=reduceNum(personality);
+          var personalYear=reduceNum(digitSum(bd)+digitSum(bm)+digitSum(new Date().getFullYear()));
+          function numRow(label,n,desc){return '<div class="good-day"><b>'+label+': '+n+'</b><br>'+desc+' — '+(NUM_MEANING[n]||'')+'</div>';}
+          document.getElementById('numResult').innerHTML=numRow('Số đường đời',life,'Hướng phát triển chính trong đời')
+            +numRow('Số sứ mệnh',destiny,'Cách thể hiện tài năng qua họ tên')
+            +numRow('Số linh hồn',soul,'Động lực bên trong')
+            +numRow('Số nhân cách',personality,'Ấn tượng bên ngoài')
+            +numRow('Số ngày sinh',birthday,'Tài năng bẩm sinh nổi bật')
+            +numRow('Số thái độ',attitude,'Cách phản ứng với hoàn cảnh')
+            +numRow('Năm cá nhân '+new Date().getFullYear(),personalYear,'Chủ đề nổi bật của năm nay')
+            +'<p style="color:var(--muted);font-size:.85rem">Thần số học Pythagore để tham khảo và tự suy ngẫm.</p>';
         });
         // Phân tích ngày: nên làm / không nên làm kèm lý do
         var TRUC_GUIDE={
