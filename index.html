@@ -262,6 +262,15 @@
       .note-item,.good-day,.wx-day{border-radius:16px;box-shadow:0 4px 14px rgba(90,60,20,.06)}
       #installAppBtn{font-family:"Be Vietnam Pro",system-ui,sans-serif !important;background:var(--red) !important;box-shadow:0 10px 24px rgba(163,22,33,.28) !important}
       @media (max-width:560px){.card{padding:18px}.hero{padding:18px}.cal-card{padding:14px}}
+      .week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+      .week-day{font:inherit;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:14px;padding:8px 2px;cursor:pointer;text-align:center;min-height:64px}
+      .week-day b{display:block;font-size:1rem}
+      .week-day span{display:block;color:var(--muted);font-size:.72rem;font-weight:700}
+      .week-day.today{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+      .week-day .dotline{color:var(--gold);font-size:.8rem;line-height:1}
+      .action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      .action-msg{color:var(--muted);font-size:.88rem;margin-top:8px}
+      @media print{.clockbar,.tabbar,#installAppBtn,.controls,.action-row{display:none !important}.wrap{padding:0}.card,.hero,.cal-card{box-shadow:none;break-inside:avoid}}
       @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}}
     </style>
     <link rel="manifest" href="manifest.webmanifest">
@@ -283,6 +292,15 @@
           <h3>⚠️ Ngày kỵ hôm nay</h3>
           <div id="kyToday">Đang kiểm tra…</div>
         </section>
+        <section class="card" style="margin-top:16px" aria-label="Tuần này">
+          <h3>📅 Tuần này</h3>
+          <div class="week-strip" id="weekStrip"></div>
+          <div class="action-row">
+            <button type="button" class="btn" id="copyToday">Sao chép hôm nay</button>
+            <button type="button" class="btn" id="shareToday">Chia sẻ hôm nay</button>
+          </div>
+          <div class="action-msg" id="todayActionMsg"></div>
+        </section>
         <div class="count-row" id="countRow" aria-label="Đếm ngược sự kiện"></div>
         <section class="card" style="margin-top:16px" aria-label="Ngày mai">
           <h2>Ngày mai</h2>
@@ -303,6 +321,7 @@
             <input type="number" id="selYear" min="1900" max="2100" step="1" style="width:110px" />
           </div>
           <button class="btn primary" id="goToday">Hôm nay</button>
+          <button class="btn" id="printMonth">In lịch</button>
           <div class="spacer"></div>
           <div class="field">
             <label for="jumpDate">Đi đến ngày (ngày/tháng/năm)</label>
@@ -445,6 +464,16 @@
             <div style="margin-top:10px"><button class="btn primary" id="btnAdd" style="width:100%">Tính ngày</button></div>
             <div id="addOut"></div>
           </section>
+
+          <section class="card" aria-label="Tính tuổi">
+            <h2>Tính tuổi</h2>
+            <p class="hint">Xem tuổi dương, tuổi âm, can chi, mệnh và cung hoàng đạo theo ngày sinh.</p>
+            <form class="birth-form" id="ageForm">
+              <label>Ngày sinh<input type="date" id="ageBirth" required></label>
+              <button type="submit">Tính tuổi</button>
+            </form>
+            <div id="ageResult"></div>
+          </section>
         </div>
       </section>
 
@@ -453,6 +482,11 @@
         <section class="card" aria-label="Ngày lễ trong năm">
           <h2 id="holTitle">Ngày lễ &amp; sự kiện</h2>
           <p class="hint">Danh sách theo năm đang chọn ở tab Lịch tháng. Bấm vào một sự kiện để xem chi tiết ngày đó. Nhãn đỏ là ngày nghỉ lễ chính thức theo Bộ luật Lao động (chưa tính ngày nghỉ bù / nghỉ hoán đổi từng năm).</p>
+          <div class="action-row">
+            <input type="text" id="eventSearch" placeholder="Tìm ngày lễ, tiết khí…" aria-label="Tìm ngày lễ và tiết khí" style="flex:1;min-width:180px">
+            <button type="button" class="btn" id="downloadIcs">Tải lịch .ics</button>
+          </div>
+          <div id="upcomingEvents"></div>
           <ul class="evlist" id="evList"></ul>
         </section>
 
@@ -493,6 +527,12 @@
               <option value="done">Đã hoàn thành</option>
             </select>
           </div>
+          <div class="action-row">
+            <button type="button" class="btn" id="exportNotes">Xuất sao lưu</button>
+            <button type="button" class="btn" id="importNotes">Nhập sao lưu</button>
+            <input type="file" id="importNotesFile" accept="application/json,.json" hidden>
+          </div>
+          <div class="action-msg" id="noteBackupMsg"></div>
           <div id="noteList"></div>
           <form class="note-form" id="noteForm">
             <input type="date" id="noteDate" required aria-label="Ngày hẹn">
@@ -888,6 +928,42 @@
       }
     }
 
+    function daySummaryText(info){
+      return WEEKDAY[info.weekday] + ', ' + fmtSolar(info.solar.d, info.solar.m, info.solar.y) +
+        ' · Âm lịch ' + lunarLong(info.lunar) + ' · Ngày ' + ccStr(info.dayCanChi) +
+        ' · ' + (info.god.hoang ? 'Hoàng đạo' : 'Hắc đạo') + ' (' + info.god.name + ')' +
+        ' · Trực ' + info.truc + ' · Tiết ' + info.tiet.name +
+        ' · Giờ hoàng đạo: ' + info.hours.map(function(h){ return h.label + ' ' + h.hours; }).join('; ');
+    }
+    function copyText(text, msgEl){
+      function done(){ if (msgEl) msgEl.textContent = 'Đã sao chép vào bộ nhớ tạm.'; }
+      if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done).catch(function(){ if (msgEl) msgEl.textContent = text; }); }
+      else if (msgEl){ msgEl.textContent = text; }
+    }
+    function shareText(text, msgEl){
+      if (navigator.share){ navigator.share({ title: 'Lịch vạn niên âm dương', text: text }).catch(function(){}); }
+      else { copyText(text, msgEl); }
+    }
+    function renderWeek(){
+      var el = $('weekStrip');
+      if (!el) return;
+      var dow = (new Date(TODAY.y, TODAY.m - 1, TODAY.d).getDay() + 6) % 7;
+      var startJd = todayJd - dow;
+      var html = '';
+      for (var i = 0; i < 7; i++){
+        var dt = jdToDate(startJd + i);
+        var info = dayInfo(dt[0], dt[1], dt[2]);
+        html += '<button type="button" class="week-day' + (startJd + i === todayJd ? ' today' : '') + '" data-d="' + dt[0] + '" data-m="' + dt[1] + '" data-y="' + dt[2] + '">' +
+          '<span>' + ['T2','T3','T4','T5','T6','T7','CN'][i] + '</span><b>' + dt[0] + '</b><span>âm ' + info.lunar.d + '</span>' +
+          '<span class="dotline">' + (info.god.hoang ? '●' : '○') + '</span></button>';
+      }
+      el.innerHTML = html;
+      var btns = el.querySelectorAll('.week-day');
+      for (var b = 0; b < btns.length; b++){
+        btns[b].addEventListener('click', function(){ openDay(+this.getAttribute('data-d'), +this.getAttribute('data-m'), +this.getAttribute('data-y')); });
+      }
+    }
+
     /* ---------- Hero hôm nay ---------- */
     function renderHero(){
       var info = dayInfo(TODAY.d, TODAY.m, TODAY.y);
@@ -1095,7 +1171,11 @@
         '</dl>' +
         '<h3>Giờ hoàng đạo</h3><div class="chips">' + hourChips + '</div>' +
         '<h3>Gợi ý theo trực ngày</h3><p class="hint" style="color:var(--ink)">' + esc(TRUC_NEN[info.truc]) + '</p>' +
+        '<div class="action-row"><button type="button" class="btn" id="copyDay">Sao chép ngày này</button><button type="button" class="btn" id="shareDay">Chia sẻ ngày này</button></div>' +
+        '<div class="action-msg" id="dayActionMsg"></div>' +
         '<p class="hint">Thông tin phong tục chỉ mang tính tham khảo theo lịch cổ truyền.</p>';
+      $('copyDay').addEventListener('click', function(){ copyText(daySummaryText(info), $('dayActionMsg')); });
+      $('shareDay').addEventListener('click', function(){ shareText(daySummaryText(info), $('dayActionMsg')); });
     }
 
     /* ---------- Xem ngày tốt ---------- */
@@ -1396,7 +1476,11 @@
       $('gdPurpose').addEventListener('change', findGoodDays);
       $('gdMonth').addEventListener('change', findGoodDays);
       $('gdYear').addEventListener('change', findGoodDays);
+      $('printMonth').addEventListener('click', function(){ window.print(); });
+      $('copyToday').addEventListener('click', function(){ copyText(daySummaryText(dayInfo(TODAY.d, TODAY.m, TODAY.y)), $('todayActionMsg')); });
+      $('shareToday').addEventListener('click', function(){ shareText(daySummaryText(dayInfo(TODAY.d, TODAY.m, TODAY.y)), $('todayActionMsg')); });
       renderHero();
+      renderWeek();
       renderCountdowns();
       renderTomorrow();
       renderCalendar();
@@ -1405,6 +1489,8 @@
       renderedYear = view.y;
       renderConverters();
       findGoodDays();
+      var startTab = new URLSearchParams(window.location.search).get('tab');
+      if (TAB_NAMES.indexOf(startTab) >= 0) switchTab(startTab);
     }
     init();
     </script>
@@ -1428,13 +1514,15 @@
           wxBox.textContent='Đang tải thời tiết tại vị trí của thầy…';
           var place='Vị trí hiện tại ('+lat+', '+lon+')';
           var geoUrl='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=vi';
-          var wxUrl='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBangkok&forecast_days=7';
+          var wxUrl='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,pressure_msl&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&timezone=Asia%2FBangkok&forecast_days=7';
           Promise.all([fetch(wxUrl).then(function(r){return r.json();}),fetch(geoUrl).then(function(r){return r.json();}).catch(function(){return null;})]).then(function(res){
             var d=res[0], g=res[1];
             if(g){var parts=[g.locality,g.city,g.principalSubdivision].filter(function(x,i,a){return x&&a.indexOf(x)===i;});if(parts.length)place=parts.join(', ');}
             var c=d.current, w=wxText(c.weather_code);
             var html='<div><span class="wx-temp">'+w[0]+' '+Math.round(c.temperature_2m)+'°C</span> '+w[1]+'</div>';
             html+='<div>📍 '+place+' · Độ ẩm '+c.relative_humidity_2m+'% · Gió '+Math.round(c.wind_speed_10m)+' km/h</div>';
+            html+='<div>Cảm giác như '+Math.round(c.apparent_temperature)+'°C · Áp suất '+Math.round(c.pressure_msl)+' hPa'+(d.daily.uv_index_max?' · UV cao nhất hôm nay '+Math.round(d.daily.uv_index_max[0]):'')+'</div>';
+            if(d.daily.sunrise&&d.daily.sunset)html+='<div>🌅 Bình minh '+d.daily.sunrise[0].slice(11,16)+' · Hoàng hôn '+d.daily.sunset[0].slice(11,16)+'</div>';
             var nowH=new Date().getHours();
             html+='<h4 style="margin:12px 0 0">Giờ tới</h4><div class="wx-hours">';
             for(var i=nowH;i<Math.min(nowH+8,24);i++){var hw=wxText(d.hourly.weather_code[i]);html+='<div class="wx-day"><b>'+i+'h</b><br>'+hw[0]+' '+Math.round(d.hourly.temperature_2m[i])+'°C</div>';}
@@ -1707,6 +1795,62 @@
             +numRow('Số thái độ',attitude,'Cách phản ứng với hoàn cảnh')
             +numRow('Năm cá nhân '+new Date().getFullYear(),personalYear,'Chủ đề nổi bật của năm nay')
             +'<p style="color:var(--muted);font-size:.85rem">Thần số học Pythagore để tham khảo và tự suy ngẫm.</p>';
+        });
+        // Tính tuổi
+        function zodiacOf(d,m){
+          var z=[[19,'Ma Kết'],[18,'Bảo Bình'],[20,'Song Ngư'],[20,'Bạch Dương'],[20,'Kim Ngưu'],[21,'Song Tử'],[22,'Cự Giải'],[22,'Sư Tử'],[22,'Xử Nữ'],[22,'Thiên Bình'],[22,'Bọ Cạp'],[21,'Nhân Mã'],[31,'Ma Kết']];
+          return d<=z[m-1][0]?z[m-1][1]:z[m][1];
+        }
+        document.getElementById('ageForm').addEventListener('submit',function(e){
+          e.preventDefault();
+          var bv=document.getElementById('ageBirth').value.split('-');
+          var by=parseInt(bv[0],10), bm=parseInt(bv[1],10), bd=parseInt(bv[2],10);
+          var now=new Date(); var age=now.getFullYear()-by; if(now.getMonth()+1<bm||(now.getMonth()+1===bm&&now.getDate()<bd))age--;
+          var lun=solar2lunar(bd,bm,by); var yc=canChiYear(lun.y); var nowLun=solar2lunar(now.getDate(),now.getMonth()+1,now.getFullYear());
+          document.getElementById('ageResult').innerHTML='<div class="good-day"><b>Tuổi dương: '+age+'</b><br>Tuổi âm: '+(nowLun.y-lun.y+1)+'<br>Can chi: '+ccStr(yc)+' (con '+CON_GIAP[yc.chi]+')<br>Mệnh: '+napAm(yc.can,yc.chi)+'<br>Cung hoàng đạo: '+zodiacOf(bd,bm)+'</div>';
+        });
+        // Ngày lễ: sắp tới, tìm kiếm, tải .ics
+        function renderUpcomingEvents(){
+          var el=document.getElementById('upcomingEvents'); if(!el||typeof collectYearEvents!=='function')return;
+          var evs=collectYearEvents(view.y).filter(function(u){return u.jd>=todayJd;}).slice(0,5);
+          el.innerHTML=evs.length?'<div class="good-day"><b>📌 Sắp tới</b><br>'+evs.map(function(u){return esc(u.ev.n)+' — '+fmtSolar(u.info.solar.d,u.info.solar.m,u.info.solar.y)+' ('+relText(u.jd).toLowerCase()+')';}).join('<br>')+'</div>':'';
+        }
+        renderUpcomingEvents();
+        function normalizeText(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
+        document.getElementById('eventSearch').addEventListener('input',function(){
+          var q=normalizeText(this.value.trim());
+          document.querySelectorAll('#evList li').forEach(function(li){li.style.display=!q||normalizeText(li.textContent).indexOf(q)>=0?'':'none';});
+          document.querySelectorAll('#tietGrid div').forEach(function(div){div.style.display=!q||normalizeText(div.textContent).indexOf(q)>=0?'':'none';});
+        });
+        document.getElementById('downloadIcs').addEventListener('click',function(){
+          var evs=collectYearEvents(view.y);
+          function dstr(dt){return dt[2]+pad(dt[1])+pad(dt[0]);}
+          var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lich Van Nien//VI','CALSCALE:GREGORIAN'];
+          evs.forEach(function(u,i){var dt=jdToDate(u.jd+1);lines.push('BEGIN:VEVENT','UID:lich-'+view.y+'-'+i+'@lich-van-nien','DTSTAMP:20260101T000000Z','DTSTART;VALUE=DATE:'+dstr([u.info.solar.d,u.info.solar.m,u.info.solar.y]),'DTEND;VALUE=DATE:'+dstr(dt),'SUMMARY:'+u.ev.n.replace(/,/g,'\\,'),'END:VEVENT');});
+          lines.push('END:VCALENDAR');
+          var blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+          var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ngay-le-'+view.y+'.ics';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+        });
+        // Ghi chú: sao lưu / khôi phục
+        document.getElementById('exportNotes').addEventListener('click',function(){
+          var blob=new Blob([JSON.stringify(loadNotes(),null,2)],{type:'application/json;charset=utf-8'});
+          var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lich-ghi-chu.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+          document.getElementById('noteBackupMsg').textContent='Đã xuất file sao lưu ghi chú.';
+        });
+        document.getElementById('importNotes').addEventListener('click',function(){document.getElementById('importNotesFile').click();});
+        document.getElementById('importNotesFile').addEventListener('change',function(){
+          var file=this.files&&this.files[0]; if(!file)return;
+          var reader=new FileReader();
+          reader.onload=function(){
+            try{
+              var incoming=JSON.parse(reader.result); if(!Array.isArray(incoming))throw new Error('bad');
+              var current=loadNotes(), ids={}; current.forEach(function(n){ids[String(n.id)]=true;});
+              var added=0; incoming.forEach(function(n){if(n&&n.title&&n.date&&!ids[String(n.id)]){current.push(n);added++;}});
+              saveNotes(current); renderNotes();
+              document.getElementById('noteBackupMsg').textContent='Đã nhập thêm '+added+' ghi chú từ file sao lưu.';
+            }catch(err){document.getElementById('noteBackupMsg').textContent='File sao lưu chưa đúng định dạng.';}
+          };
+          reader.readAsText(file);
         });
         // Phân tích ngày: nên làm / không nên làm kèm lý do
         var TRUC_GUIDE={
